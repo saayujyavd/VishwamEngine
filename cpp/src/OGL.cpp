@@ -80,20 +80,10 @@ class Ocean : public Vishwam
 				vertexCol[x][z].y = sky.y * fresnelFact + color.y * (1.0f - fresnelFact);
 				vertexCol[x][z].z = sky.z * fresnelFact + color.z * (1.0f - fresnelFact);
 
-				/* foam effect
-				GLfloat foam = (steep - norm.y) / 0.15f;
-				if (foam > 1.0f) foam = 1.0f;
-				else if (foam < 0.0f) foam = 0.0f;
-
-				vertexCol[x][z].x = vertexCol[x][z].x * (1.0f - foam) + foam;
-				vertexCol[x][z].y = vertexCol[x][z].y * (1.0f - foam) + foam;
-				vertexCol[x][z].z = vertexCol[x][z].z * (1.0f - foam) + foam;
-				*/
 				vertices[x][z] = Point(vX, vY, vZ);
 				normals[x][z] = norm;
 			}
 		}
-
 		glPushMatrix();
 		glTranslatef(posX, posY, posZ);
 		glRotatef(ang, axisX, axisY, axisZ);
@@ -117,7 +107,7 @@ class Ocean : public Vishwam
 	}
 
 public:
-	Ocean()
+	Ocean(void)
 	{
 		for (GLint i = 0; i < numVertexX; ++i)
 		{
@@ -157,7 +147,160 @@ public:
 	}
 };
 
+class CatmullRom : public Vishwam
+{
+	// typedefs
+	typedef struct
+	{
+		Point c0, c1, c2, c3;
+	} Segment;
+	typedef vector<Segment> Spline;
+
+	// variables
+	vector<Point> points;
+	GLuint n;
+
+	Spline spline(void)
+	{
+		// variables
+		Spline spline;
+		const GLfloat T = 0.5f, alpha = 0.5f;
+		const GLfloat epsilon = 0.0001f;
+
+		// code
+		if ((n = (GLuint)(vertices.size() / 3)) < 2)
+			return(spline);
+		else
+		{
+			points.resize(n);
+			for (GLuint i = 0; i < n; ++i)
+			{
+				points[i].x = vertices[i * 3 + 0];
+				points[i].y = vertices[i * 3 + 1];
+				points[i].z = vertices[i * 3 + 2];
+			}
+		}
+		for (GLuint i = 0; i < n - 1; ++i)
+		{
+			GLfloat p_i_minus1x = (i == 0 ?
+				points[i].x : points[i - 1].x);
+			GLfloat p_i_minus1y = (i == 0 ?
+				points[i].y : points[i - 1].y);
+			GLfloat p_i_minus1z = (i == 0 ?
+				points[i].z : points[i - 1].z);
+
+			GLfloat p_i_plus2x = (i + 2 < n ?
+				points[i + 2].x : points[i + 1].x);
+			GLfloat p_i_plus2y = (i + 2 < n ?
+				points[i + 2].y : points[i + 1].y);
+			GLfloat p_i_plus2z = (i + 2 < n ?
+				points[i + 2].z : points[i + 1].z);
+
+			// knot intervals (dT, dTi_minus1 & dTi_plus1)
+			GLfloat dT = fmaxf(powf(hypotf(hypotf(
+				points[i + 1].x - points[i].x,
+				points[i + 1].y - points[i].y),
+				points[i + 1].z - points[i].z), alpha), epsilon);
+
+			GLfloat dTi_minus1 = (i == 0 ?
+				dT : fmaxf(powf(hypotf(hypotf(
+					points[i].x - points[i - 1].x,
+					points[i].y - points[i - 1].y),
+					points[i].z - points[i - 1].z), alpha), epsilon));
+
+			GLfloat dTi_plus1 = (i + 2 < n ?
+				fmaxf(powf(hypotf(hypotf(
+					points[i + 2].x - points[i + 1].x,
+					points[i + 2].y - points[i + 1].y),
+					points[i + 2].z - points[i + 1].z), alpha), epsilon) : dT);
+
+			// calculate weighted tangents (Mi_x, Mi_y & Mi_z)
+			GLfloat Mi_x = 2.0f * T * dT * (((points[i].x - p_i_minus1x)
+				/ dTi_minus1) - ((points[i + 1].x - p_i_minus1x)
+					/ (dTi_minus1 + dT)) + ((points[i + 1].x
+						- points[i].x) / dT));
+			GLfloat Mi_plus1x = 2.0f * T * dT * (((points[i + 1].x - points[i].x)
+				/ dT) - ((p_i_plus2x - points[i].x)
+					/ (dT + dTi_plus1)) + ((p_i_plus2x
+						- points[i + 1].x) / dTi_plus1));
+
+			GLfloat Mi_y = 2.0f * T * dT * (((points[i].y - p_i_minus1y)
+				/ dTi_minus1) - ((points[i + 1].y - p_i_minus1y)
+					/ (dTi_minus1 + dT)) + ((points[i + 1].y
+						- points[i].y) / dT));
+			GLfloat Mi_plus1y = 2.0f * T * dT * (((points[i + 1].y - points[i].y)
+				/ dT) - ((p_i_plus2y - points[i].y)
+					/ (dT + dTi_plus1)) + ((p_i_plus2y
+						- points[i + 1].y) / dTi_plus1));
+
+			GLfloat Mi_z = 2.0f * T * dT * (((points[i].z - p_i_minus1z)
+				/ dTi_minus1) - ((points[i + 1].z - p_i_minus1z)
+					/ (dTi_minus1 + dT)) + ((points[i + 1].z
+						- points[i].z) / dT));
+			GLfloat Mi_plus1z = 2.0f * T * dT * (((points[i + 1].z - points[i].z)
+				/ dT) - ((p_i_plus2z - points[i].z)
+					/ (dT + dTi_plus1)) + ((p_i_plus2z
+						- points[i + 1].z) / dTi_plus1));
+
+			Segment segment;
+			segment.c0 = points[i];
+			segment.c1 = Point(Mi_x, Mi_y, Mi_z);
+			segment.c2.x = 3 * (points[i + 1].x - points[i].x) - 2 * Mi_x - Mi_plus1x;
+			segment.c2.y = 3 * (points[i + 1].y - points[i].y) - 2 * Mi_y - Mi_plus1y;
+			segment.c2.z = 3 * (points[i + 1].z - points[i].z) - 2 * Mi_z - Mi_plus1z;
+			segment.c3.x = 2 * (points[i].x - points[i + 1].x) + Mi_x + Mi_plus1x;
+			segment.c3.y = 2 * (points[i].y - points[i + 1].y) + Mi_y + Mi_plus1y;
+			segment.c3.z = 2 * (points[i].z - points[i + 1].z) + Mi_z + Mi_plus1z;
+
+			spline.push_back(segment);
+		}
+		return(spline);
+	}
+
+	void draw(void) override
+	{
+		// variables
+		Spline currSpline = spline();
+
+		// code
+		glPushMatrix();
+		glTranslatef(posX, posY, posZ);
+		glRotatef(ang, axisX, axisY, axisZ);
+		glScalef(sizeX, sizeY, sizeZ);
+		glColor3f(color.x, color.y, color.z);
+		glBegin(GL_LINE_STRIP);
+		for (size_t i = 0; i < currSpline.size(); ++i)
+		{
+			Segment s = currSpline[i];
+			for (GLfloat t = 0.0f; t <= 1.0f; t += 0.1f)
+			{
+				GLfloat x = s.c0.x + s.c1.x * t + s.c2.x * t * t + s.c3.x * t * t * t;
+				GLfloat y = s.c0.y + s.c1.y * t + s.c2.y * t * t + s.c3.y * t * t * t;
+				GLfloat z = s.c0.z + s.c1.z * t + s.c2.z * t * t + s.c3.z * t * t * t;
+				glVertex3f(x, y, z);
+			}
+		}
+		glEnd();
+		glPopMatrix();
+	}
+
+public:
+	CatmullRom(void)
+	{
+		vertices = vector<GLfloat>{
+		0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 2.0f, 0.0f, 0.0f, 3.0f, 0.0f, 1.0f };
+		n = (GLuint)(vertices.size() / 3);
+		bCanAddVertex = TRUE;
+	}
+
+	Vishwam* clone(void) override
+	{
+		return(new CatmullRom());
+	}
+};
+
 void registerObjects(void)
 {
 	Vishwam::registerClass<Ocean>("Ocean");
+	Vishwam::registerClass<CatmullRom>("Catmull-Rom Spline");
 }

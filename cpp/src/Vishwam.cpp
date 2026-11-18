@@ -160,7 +160,6 @@ public:
 
 		glMatrixMode(GL_MODELVIEW);
 		glLoadIdentity();
-
 		glDisable(GL_DEPTH_TEST);
 
 		// background
@@ -1892,8 +1891,6 @@ void uninitALAud(void)
 	alDev = NULL;
 }
 
-
-
 // imfilebrowser initialization
 ImGui::FileBrowser fileDialog;
 
@@ -2106,13 +2103,13 @@ void ImGuiUI(void)
 	}
 	for (int i = 0; i < childObjs.size(); ++i)
 	{
-		if (childObjs[i]->className.empty() == false)
+		if (childObjs[i]->className[i].empty() == false)
 		{
-			if (ImGui::Button(childObjs[i]->className.c_str()))
+			if (ImGui::Button(childObjs[i]->className[i].c_str()))
 			{
 				objects.push_back(childObjs[i]->clone());
 				objlist.push_back(to_string(objlist.size())
-					+ ") " + childObjs[i]->className);
+					+ ") " + childObjs[i]->className[i]);
 			}
 		}
 	}
@@ -2128,9 +2125,15 @@ void ImGuiUI(void)
 			obj->color = Color(col[0], col[1], col[2]);
 			obj->alpha = col[3];
 		}
+		if (obj->bCanAddVertex && ImGui::Button("Add vertex"))
+		{
+			obj->vertices.push_back(4.0f);
+			obj->vertices.push_back(0.0f);
+			obj->vertices.push_back(0.0f);
+		}
 
 		// per-vertex editing (Quad, Cube)
-		for (size_t i = 0; i + 2 < obj->vertices.size(); i += 3)
+		for (size_t i = 0; i < obj->vertices.size() - 2; i += 3)
 		{
 			string label = "Vertex: " + to_string(i / 3);
 

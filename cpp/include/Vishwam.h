@@ -65,8 +65,9 @@ public:
 private:
 	inline static vector<Vishwam*>* objs = nullptr;
 public:
-	inline static string className;
+	inline static vector<string> className;
 	BOOL bIsBounding = FALSE;
+	BOOL bCanAddVertex = FALSE;
 	Property property = HANDLE_COLLISION;
 	Color color = Color(0.0f, 0.0f, 0.0f);
 	GLfloat alpha = 1.0f;
@@ -104,7 +105,7 @@ public:
 		static_assert(is_base_of_v<Vishwam, T>,
 			"registerClass: class must be derived from Vishwam");
 		childObjs.push_back(new T);
-		className = name;
+		className.push_back(name);
 	}
 
 	virtual Vishwam* clone(void) = 0;
