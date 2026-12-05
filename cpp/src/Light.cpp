@@ -24,6 +24,7 @@ void light(GLfloat* pos, GLfloat* color,
 	glLightfv(GL_LIGHT0, GL_DIFFUSE, color);
 	glLightfv(GL_LIGHT0, GL_SPECULAR, color);
 	glLightModelfv(GL_LIGHT_MODEL_AMBIENT, model_ambient);
+	glLightModeli(GL_LIGHT_MODEL_LOCAL_VIEWER, GL_TRUE);
 }
 
 void uninitLight(void)

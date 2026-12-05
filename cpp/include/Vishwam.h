@@ -5,11 +5,11 @@
 #include <windows.h>
 #include <cstdio>  // for file io
 #include <cstdlib> // for exit()
-#include <cmath>
 #include <vector>
 #include <string>
 #include <array>
 #include <cstring>
+#include <cmath>
 #include <ctime>
 #include <filesystem>
 using namespace std;
@@ -18,12 +18,46 @@ using namespace std;
 #include <gl/GL.h>
 #include <gl/GLU.h>
 
+#include "imgui/imgui.h"
+
+// macros
+#define WIN_WIDTH  800
+#define WIN_HEIGHT 600
+
 class Vishwam;
 class Point;
+
+void cube(GLfloat, GLfloat, GLfloat, GLfloat);
+void quad(Point, Point, Point, Point);
+
+class KeyHandler
+{
+	// variables
+	unsigned char key;
+	int keyX, keyY;
+
+public:
+	// function prototypes
+	void keyHandler(void);
+
+	// constructor definitions
+	KeyHandler() {}
+	KeyHandler(unsigned char k, int x, int y) :
+		key(k), keyX(x), keyY(y) {}
+};
 
 typedef Point Color;
 typedef Point vec3;
 
+extern HWND ghwnd;
+extern HDC ghdc;
+extern HGLRC ghrc; // OGL Rendering context handle
+extern BOOL bFullscreen;
+extern BOOL bActiveWindow;
+extern BOOL bEscapeKeyIsPressed;
+extern DWORD dwStyle;
+extern WINDOWPLACEMENT wpPrev;
+extern FILE* gpfile;
 extern vector<Vishwam*> objects;
 extern vector<Vishwam*> childObjs;
 extern vector<string> objlist;
@@ -31,6 +65,8 @@ extern int objIdx;
 extern GLfloat currtime;
 extern vec3 eye;
 
+extern IMGUI_IMPL_API
+LRESULT ImGui_ImplWin32_WndProcHandler(HWND, UINT, WPARAM, LPARAM);
 GLfloat randFloat(GLfloat, GLfloat);
 void registerObjects(void);
 
@@ -67,7 +103,7 @@ private:
 public:
 	inline static vector<string> className;
 	BOOL bIsBounding = FALSE;
-	BOOL bCanAddVertex = FALSE;
+	BOOL bDefImguiUI = TRUE;
 	Property property = HANDLE_COLLISION;
 	Color color = Color(0.0f, 0.0f, 0.0f);
 	GLfloat alpha = 1.0f;
@@ -87,8 +123,18 @@ private:
 	bool handleCollision(Vishwam& obj);
 
 protected:
-	virtual void draw(void) = 0;
 	virtual void updateObject(void);
+
+	template<typename T>
+	T* getChildObj(void)
+	{
+		for (auto& obj : childObjs)
+		{
+			if (T* ret = dynamic_cast<T*>(obj))
+				return(ret);
+		}
+		return(nullptr);
+	}
 
 public:
 	Vishwam(Property prop = NO_COLLISION);
@@ -109,6 +155,8 @@ public:
 	}
 
 	virtual Vishwam* clone(void) = 0;
+	virtual void draw(void) = 0;
+	virtual void imguiUI(void);
 	virtual ~Vishwam();
 };
 
